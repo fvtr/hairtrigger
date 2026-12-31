@@ -70,7 +70,7 @@ for (const name of names.length ? names : ['chromium', 'firefox', 'webkit']) {
     if (how === 'hidden') { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden; }
     if (how === 'zoom') dispatchEvent(new Event('resize'));
     if (how === 'stutter') { (async () => { while (!stop) { const e = performance.now() + 70; while (performance.now() < e); await new Promise((k) => setTimeout(k, 130)); } })(); }
-    await Promise.race([robot.play({ feel: () => 1, stop: 1 }), new Promise((k) => setTimeout(k, 9000))]); stop = true;
+    await Promise.race([robot.play({ feel: () => 1, tries: 1 }), new Promise((k) => setTimeout(k, 9000))]); stop = true;
     return { counted: HT.app.method.rounds.length - n, same: HT.app.round.d === d, said: document.getElementById('say').textContent };
   }, how);
   for (const how of ['hidden', 'zoom', 'stutter']) { const r = await spoil(how); check(t + `${how}: the round is thrown away and comes back with the same delay`, r.counted === 0 && r.same && /count/.test(r.said), r.said); }
