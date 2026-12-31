@@ -20,8 +20,8 @@
     s.width = s.height = Math.ceil(pool * 2 * k); const c = s.getContext('2d'); c.scale(k, k);
     let f = c.createRadialGradient(pool, pool, 0, pool, pool, pool);
     f.addColorStop(0, '#5fb18c8c'); f.addColorStop(0.35, '#3e8c6b55'); f.addColorStop(1, '#2a6b5000'); c.fillStyle = f; c.fillRect(0, 0, pool * 2, pool * 2);
-    c.fillStyle = '#fff6df'; c.beginPath(); c.arc(pool, pool, r, 0, 7); c.fill();
-    sprite = { s, pool };
+    c.fillStyle = '#fff9ea'; c.beginPath(); c.arc(pool, pool, r, 0, 7); c.fill();
+    sprite = { s, pool, r };
   }
 
   function draw(p) {
@@ -89,7 +89,7 @@
   }
 
   function shine(p) {
-    for (const h of document.querySelectorAll('.lit')) { const r = h.getBoundingClientRect(); h.style.setProperty('--x', p[0] - r.left + 'px'); h.style.setProperty('--y', p[1] - r.top + 'px'); }
+    for (const h of document.querySelectorAll('.lit')) { const r = h.getBoundingClientRect(); h.style.setProperty('--x', p[0] - r.left + 'px'); h.style.setProperty('--y', p[1] - r.top + 'px'); h.style.setProperty('--r', sprite.r + 'px'); }
   }
 
   // counts how far the hand has gone in this version, and whether the screen kept up

@@ -26,14 +26,16 @@ body.live { cursor: none; }
 
 /* the room before the test */
 #open {
-  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 3vh; z-index: 1;
+  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 3vh; z-index: 3;
   padding: max(4.5vh, env(safe-area-inset-top)) max(5vw, 22px) max(5vh, env(safe-area-inset-bottom), 22px);
 }
 h1 { font-weight: 900; font-size: min(12.6vw, 22.5vh); line-height: .95; letter-spacing: -.035em; white-space: nowrap; padding: 0 .1em .2em 0; margin-bottom: -.2em; }
 .lit {
   color: transparent; -webkit-background-clip: text; background-clip: text;
   background-color: #2c7058;
-  background-image: radial-gradient(circle 44vmax at var(--x, 70%) var(--y, 40%), #fff6df, #ead9b0 16%, #7fa083 42%, #33745c 72%, transparent);
+  /* the letters stand in front of the glow, which would dull them, so the disc of the light is drawn into them as well */
+  background-image: radial-gradient(circle at var(--x, 70%) var(--y, 40%), #fff9ea calc(var(--r, 0px) - 1px), transparent var(--r, 0px)),
+    radial-gradient(circle 44vmax at var(--x, 70%) var(--y, 40%), #f2dfae, #e9d6a8 16%, #7fa083 42%, #33745c 72%, transparent);
 }
 .below { display: flex; align-items: center; justify-content: space-between; gap: 40px; }
 #lead { max-width: 30em; font-size: clamp(18px, 1.55vw, 25px); line-height: 1.45; }
