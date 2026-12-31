@@ -26,7 +26,8 @@ and asks for the delay that should teach it the most. Every sixth round is easy 
 three times out of four, the range holds 90 % of the probability. `js/method.js`, no dependencies.
 
 **Fair play.** Switching goes through 0.15 s of dark, so the jump between A and B can't be seen. The cursor is hidden, because it is
-faster than any page. Rounds in which the screen stuttered or the window changed are thrown away and repeated.
+faster than any page. Rounds in which the window changed or the screen stuttered are
+thrown away and repeated. After four stutters in a row the round counts, and the answer says so.
 
 **The circle.** Radius = limit x 200 km / 2. The city comes from your time zone, which the browser knows. Drag the globe to stand
 somewhere else.
@@ -45,7 +46,7 @@ frame. Each row is the lowest and highest of three runs, with 60, 144 and 1000 m
 | 8 ms | 8.00 | 8.00 | 8.00 | 8.00 |
 | 20 ms | 20.00 | 20.00 | 20.00 | 20.00 |
 | 60 ms | 60.00 | 60.00 | 60.00 | 60.00 |
-| 20 ms, moved through the browser's own mouse input | 19.85 to 19.95 | 19.96 | 19.79 | 20.00 |
+| 20 ms, moved through the browser's own mouse input | 19.85 to 19.95 | 19.96 | 19.79 | 19.99 to 20.00 |
 
 **Does the method find the limit?** 2,000 simulated people per row, limits from 4 to 120 ms, up to 8 % slips. `node test/method.mjs`
 

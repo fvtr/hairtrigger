@@ -69,6 +69,7 @@
     spot = { at: [Math.max(-85, Math.min(85, spot.at[0] + dy)), lon], name: '', moved: true }; grow = 1; requestAnimationFrame(HT.paint);
   };
   let drag = null; const G = $('globe');
+  G.addEventListener('contextrestored', () => { if (R) HT.paint(); });   // the thread is drawn anew in every frame anyway
   G.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY]; G.setPointerCapture(e.pointerId); });
   G.addEventListener('pointermove', (e) => {
     if (!drag) return; const r = G.getBoundingClientRect(), o = shape(r.width, r.height), s = 57.3 / HT.globeSize(Math.min(r.width, r.height) * HT.globeFill(o.fill, R.km / HT.EARTH), R.km, o.least);

@@ -79,6 +79,16 @@ for (const name of names.length ? names : ['chromium', 'firefox', 'webkit']) {
     return k === left;
   }));
   check(t + 'guessing gets no number', await h.evaluate(async () => { const m = HT.app.method; while (m.rounds.length < 39) m.tell(m.next(), m.rounds.length % 2 === 0); await robot.play({ feel: () => 0 }); return /Couldn/.test(ms.textContent) && /stuttered in/.test(range.textContent) && document.getElementById('globe').hidden && document.getElementById('address').hidden; })); await hp.close();
+  // the graphics process dies, as it does with a driver reset. the light and the globe have to come back
+  if (name === 'chromium') {
+    const lit = (f, id) => f.evaluate((id) => { const c = document.getElementById(id), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 40) if (d[i]) n++; return n; }, id);
+    const kill = async (page) => { await (await b.newBrowserCDPSession()).send('Browser.crashGpuProcess').catch(() => {}); await page.waitForTimeout(1800); };
+    const [f, page] = await fresh(); await kill(page); const said = await f.evaluate(() => HT.app.round.spoilt);
+    const more = await f.evaluate(async () => { await robot.play({ feel: () => 1, tries: 1 }); return document.getElementById('say').textContent; });
+    check(t + 'graphics restart in a round: the round is off and the light is back', said === 'lost' && /graphics restarted/.test(more) && await f.evaluate(() => new Promise((ok) => { const c = document.getElementById('light'); const x = setInterval(() => { document.body.dispatchEvent(new PointerEvent('pointermove', { clientX: 300 + Math.random() * 200, clientY: 200, pointerId: 1, isPrimary: true, pointerType: 'mouse', bubbles: true })); const d = c.getContext('2d').getImageData(300, 200, 200, 1).data; if (d.some((v) => v)) { clearInterval(x); ok(true); } }, 50); setTimeout(() => ok(false), 4000); })), said + ' ' + more);
+    await f.evaluate(async () => { await robot.skip(38, (d) => HT.Method.right(d, [14, 2.5, 0])); await robot.play({ feel: (d) => HT.Method.right(d, [14, 2.5, 0]) }); }); await page.waitForTimeout(2200);
+    const had = await lit(f, 'globe'); await kill(page); const has = await lit(f, 'globe'); check(t + 'graphics restart: the globe is back', had > 0 && has === had, `${had} ${has}`); await page.close();
+  }
   await b.close();
 }
 for (const f of [one, frame]) fs.rmSync(f, { force: true });

@@ -30,6 +30,12 @@
     old = p; if (p) g.drawImage(sprite.s, (p[0] - P) * k, (p[1] - P) * k);
   }
 
+  // the graphics process can restart: a driver reset, waking up, a very busy computer. every canvas is empty after that,
+  // the stored picture of the light as well, so it is made again. until then there is nothing to see, and the round is off
+  const lost = () => { if (round) round.spoilt ||= 'lost'; };
+  canvas.addEventListener('contextlost', lost);
+  canvas.addEventListener('contextrestored', () => { lost(); size(); });
+
   // ---------- one pointer, the first one. others are ignored
 
   const mine = (e) => pointer === null ? e.isPrimary !== false : e.pointerId === pointer;
@@ -79,7 +85,7 @@
       return;
     }
     hand.frame(now);
-    if (screen === 'open') { const p = inside ? hand.late(0) : null; draw(p); if (p) shine(p); return; }
+    if (screen === 'open') { const p = inside ? hand.late(0) : null; draw(p); shine(p); return; }
     if (!round) { draw(null); return; }
     const v = round.view, dark = now < round.dark || !inside, d = v === round.late ? round.d : 0;
     // both versions take exactly this path. only d is different
@@ -89,6 +95,7 @@
   }
 
   function shine(p) {
+    if (!p) { for (const h of document.querySelectorAll('.lit')) h.style.setProperty('--r', '0px'); return; }   // the letters keep their last light
     for (const h of document.querySelectorAll('.lit')) { const r = h.getBoundingClientRect(); h.style.setProperty('--x', p[0] - r.left + 'px'); h.style.setProperty('--y', p[1] - r.top + 'px'); h.style.setProperty('--r', sprite.r + 'px'); }
   }
 
@@ -156,7 +163,7 @@
     const moved = r.spoilt && r.spoilt !== 'stutter', rough = r.spoilt === 'stutter' || r.lost > Math.max(50, r.time * 0.08);
     if (moved || rough && !practice && again < 4) {
       if (!moved) again++; begin(r.d);
-      return words(moved ? 'The window changed. That round doesn’t count, here it is again.' : again > 2 ? 'The screen keeps stuttering. Closing other programs or plugging in the charger helps.' : 'The screen stuttered. That round doesn’t count, here it is again.');
+      return words(r.spoilt === 'lost' ? 'The graphics restarted. That round doesn’t count, here it is again.' : moved ? 'The window changed. That round doesn’t count, here it is again.' : again > 2 ? 'The screen keeps stuttering. Closing other programs or plugging in the charger helps.' : 'The screen stuttered. That round doesn’t count, here it is again.');
     }
     if (rough && !practice) bumpy++; else again = 0;
     if (practice) {
