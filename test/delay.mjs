@@ -35,7 +35,7 @@ for (const name of names.length ? names : ['chromium', 'firefox', 'webkit']) {
       const tick = () => {
         // the page has just drawn this frame, from the reports up to `newest`
         const now = performance.now(), x = light(), dir = path(newest - t0 + 0.01) > path(newest - t0) ? 1 : -1, into = ((newest - t0) * V / 1000) % (X1 - X0);
-        if (x !== null && newest > t0 + 150 && into > d * V / 1000 + 45) lags.push((path(newest - t0) - x) * dir / V * 1000);
+        if (x !== null && newest > t0 + 150 && into > d * V / 1000 + 45 && into < X1 - X0 - 1) lags.push((path(newest - t0) - x) * dir / V * 1000);
         if (now > t0 + 1000) { const mean = lags.reduce((a, b) => a + b, 0) / lags.length; return done({ mean, sd: Math.sqrt(lags.reduce((a, b) => a + (b - mean) ** 2, 0) / lags.length), n: lags.length }); }
         const list = []; for (; s <= now; s += every) { const e = new PointerEvent('pointermove', { clientX: path(s - t0), clientY: Y, pointerId: 1, isPrimary: true, pointerType: 'mouse' }); Object.defineProperty(e, 'timeStamp', { value: s }); list.push(e); newest = s; }
         if (list.length) {

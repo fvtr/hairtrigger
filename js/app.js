@@ -100,7 +100,8 @@
       if (step / Math.max(1, dt) > 0.25) { s.way += step; s.time += dt; }
     }
     s.at = p;
-    if (dt) { round.frames++; if (dt > Math.max(base * 1.7, base + 9)) round.stutter++; if (dt > 150) round.spoilt ||= 'stutter'; }
+    // time the screen lost, not frames: at 240 Hz a third of the time can go missing in a few long frames
+    if (dt) { round.time += dt; if (dt > base * 1.6 + 1) round.lost += dt - base; if (dt > 150) round.spoilt ||= 'stutter'; }
     const seen = Math.min(1, s.way / Math.min(900, W * 1.7), s.time / 600);
     if (seen > s.full) { s.full = seen; $(v).style.setProperty('--seen', seen.toFixed(3)); if (seen === 1) ready(); }
   }
@@ -118,7 +119,7 @@
   }
 
   function begin(d) {
-    round = { d, late: Math.random() < 0.5 ? 'a' : 'b', view: 'a', dark: performance.now() + 260, frames: 0, stutter: 0, spoilt: '',
+    round = { d, late: Math.random() < 0.5 ? 'a' : 'b', view: 'a', dark: performance.now() + 260, time: 0, lost: 0, spoilt: '',
       seen: { a: { way: 0, time: 0, full: 0 }, b: { way: 0, time: 0, full: 0 } } };
     for (const v of ['a', 'b']) $(v).style.setProperty('--seen', 0);
     [...$('ticks').children].forEach((t, i) => t.classList.toggle('done', i < method.rounds.length));
@@ -151,7 +152,7 @@
     if ($('late').disabled || !round) return;
     const r = round, right = r.view === r.late;
     // the screen stuttered or the window changed: this round never happened, the same delay comes again
-    if (r.spoilt || r.stutter > Math.max(3, r.frames * 0.08)) {
+    if (r.spoilt || r.lost > Math.max(50, r.time * 0.08)) {
       again++; begin(r.d);
       return words(again > 4 ? 'The screen keeps stuttering, and such rounds don’t count. Closing other programs or plugging in the charger helps.' : r.spoilt && r.spoilt !== 'stutter' ? 'The window changed. That round doesn’t count, here it is again.' : 'The screen stuttered. That round doesn’t count, here it is again.');
     }
