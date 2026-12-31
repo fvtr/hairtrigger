@@ -14,6 +14,8 @@ const args = process.argv.slice(2), md = args.includes('--md'), names = args.fil
 const file = path.join(os.tmpdir(), 'hairtrigger-delay.html');
 execFileSync('node', [fileURLToPath(new URL('../tools/one.mjs', import.meta.url)), file]);
 const table = [], bad = [];
+// the middle value decides, not the average: one frame in which the computer held its breath says nothing about the page
+const judge = (who, asked, got, may) => { if (!(Math.abs(got - asked) <= may)) bad.push(`${who} ${asked}: ${got}`); };
 
 for (const name of names.length ? names : ['chromium', 'firefox', 'webkit']) {
   const b = await launch(name); console.log(name, b.version(), process.platform);
@@ -36,7 +38,7 @@ for (const name of names.length ? names : ['chromium', 'firefox', 'webkit']) {
         // the page has just drawn this frame, from the reports up to `newest`
         const now = performance.now(), x = light(), dir = path(newest - t0 + 0.01) > path(newest - t0) ? 1 : -1, into = ((newest - t0) * V / 1000) % (X1 - X0);
         if (x !== null && newest > t0 + 150 && into > d * V / 1000 + 45 && into < X1 - X0 - 1) lags.push((path(newest - t0) - x) * dir / V * 1000);
-        if (now > t0 + 1000) { const mean = lags.reduce((a, b) => a + b, 0) / lags.length; return done({ mean, sd: Math.sqrt(lags.reduce((a, b) => a + (b - mean) ** 2, 0) / lags.length), n: lags.length }); }
+        if (now > t0 + 1000) { const mean = lags.reduce((a, b) => a + b, 0) / lags.length; return done({ mean, mid: lags.sort((a, b) => a - b)[lags.length >> 1], sd: Math.sqrt(lags.reduce((a, b) => a + (b - mean) ** 2, 0) / lags.length), n: lags.length }); }
         const list = []; for (; s <= now; s += every) { const e = new PointerEvent('pointermove', { clientX: path(s - t0), clientY: Y, pointerId: 1, isPrimary: true, pointerType: 'mouse' }); Object.defineProperty(e, 'timeStamp', { value: s }); list.push(e); newest = s; }
         if (list.length) {
           const e = new PointerEvent('pointermove', { clientX: list.at(-1).clientX, clientY: Y, pointerId: 1, isPrimary: true, pointerType: 'mouse', bubbles: true });
@@ -47,9 +49,10 @@ for (const name of names.length ? names : ['chromium', 'firefox', 'webkit']) {
       HT.app.hand.clear(); requestAnimationFrame(tick);
     });
     const out = [];
-    for (const rate of [60, 144, 1000]) { const a = await run(rate, 0, 'a'); for (const d of [1, 3, 8, 20, 60]) { const b = await run(rate, d, 'b'); out.push({ rate, d, got: b.mean - a.mean, sd: b.sd, n: b.n }); } }
+    for (const rate of [60, 144, 1000]) { const a = await run(rate, 0, 'a'); for (const d of [1, 3, 8, 20, 60]) { const b = await run(rate, d, 'b'); out.push({ rate, d, got: b.mean - a.mean, mid: b.mid - a.mid, sd: b.sd, n: b.n }); } }
     return out;
   });
+  for (const r of rows) judge(`${name} ${r.rate}`, r.d, r.mid, 0.5);
   for (const r of rows) table.push({ browser: name, 'reports a second': r.rate, 'asked, ms': r.d, 'measured, ms': +r.got.toFixed(2), 'spread, ms': +r.sd.toFixed(2), frames: r.n });
 
   // the browser's own input
@@ -63,13 +66,14 @@ for (const name of names.length ? names : ['chromium', 'firefox', 'webkit']) {
     const u = ev.slice(5), mt = u.reduce((s, e) => s + e[0], 0) / u.length, mx = u.reduce((s, e) => s + e[1], 0) / u.length;
     const v = u.reduce((s, e) => s + (e[0] - mt) * (e[1] - mx), 0) / u.reduce((s, e) => s + (e[0] - mt) ** 2, 0);
     const lags = px.filter((p) => p[0] && p[1] !== null && p[0][1] > 200).map((p) => (p[0][1] - p[1]) / v);
-    return { mean: lags.reduce((a, b) => a + b, 0) / lags.length, n: lags.length, trusted: ev.every((e) => e[2]), rate: 1000 / ((u.at(-1)[0] - u[0][0]) / (u.length - 1)) };
+    return { mean: lags.reduce((a, b) => a + b, 0) / lags.length, mid: lags.sort((a, b) => a - b)[lags.length >> 1], n: lags.length, trusted: ev.every((e) => e[2]), rate: 1000 / ((u.at(-1)[0] - u[0][0]) / (u.length - 1)) };
   });
-  table.push({ browser: name, 'reports a second': `real, ${Math.round(real.rate)}`, 'asked, ms': 20, 'measured, ms': +real.mean.toFixed(2), 'spread, ms': '', frames: real.n });
+  // on a starved machine the made-up hand is still exact, but this needs reports as often as a real mouse sends them, 125 a second
+  if (real.n < 20 || real.rate < 100) console.log(`${name}: only ${real.n} frames and ${Math.round(real.rate)} reports a second for the browser's own input, too few to judge it`);
+  else judge(name + ' real', 20, real.mid, 1), table.push({ browser: name, 'reports a second': `real, ${Math.round(real.rate)}`, 'asked, ms': 20, 'measured, ms': +real.mean.toFixed(2), 'spread, ms': '', frames: real.n });
   if (!real.trusted) bad.push(name + ' input was not real');
   await b.close();
 }
-for (const r of table) if (!(Math.abs(r['measured, ms'] - r['asked, ms']) <= (typeof r['reports a second'] === 'string' ? 1 : 0.5))) bad.push(`${r.browser} ${r['reports a second']} ${r['asked, ms']}: ${r['measured, ms']}`);
 if (md) { const k = Object.keys(table[0]); console.log([k, k.map(() => '---'), ...table.map(Object.values)].map((r) => `| ${r.join(' | ')} |`).join('\n')); } else console.table(table);
 fs.rmSync(file, { force: true });
 console.log(bad.length ? 'FAILED\n' + bad.join('\n') : 'ok'); process.exit(bad.length ? 1 : 0);

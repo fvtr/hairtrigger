@@ -77,9 +77,11 @@ HT.Hand = class {
 
 // how coarse is this browser's clock? some privacy modes round it to 16 or 100 ms, and then nothing small can be tested
 HT.clockStep = () => {
-  let step = Infinity, a = performance.now(); const end = Date.now() + 40;
-  for (let i = 0; i < 2e6 && Date.now() < end; i++) {
-    const b = performance.now(); if (b > a) { step = Math.min(step, b - a); a = b; }
+  let step = Infinity, seen = 0, a = performance.now(); const start = Date.now();
+  // a busy computer can stop this loop for longer than it would last. so it goes on until it has seen a few steps
+  for (let i = 0; i < 2e6; i++) {
+    const t = Date.now() - start; if (t > 1000 || t > 40 && seen > 3) break;
+    const b = performance.now(); if (b > a) { step = Math.min(step, b - a); a = b; seen++; }
   }
   return step === Infinity ? 40 : step;
 };

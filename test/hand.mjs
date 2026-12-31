@@ -46,4 +46,16 @@ test('a swinging hand in whole pixels: the best fitting shift between A and B is
     near(num / den, d, 0.06 * d + 0.25, `every ${every} d ${d}`);
   }
 });
+test('a computer that pauses is not mistaken for a browser that rounds its clock', () => {
+  const real = [performance.now, Date.now];
+  const step = (round, pauses) => {   // every look at the clock takes 0.002 ms, and some of them 60 ms longer
+    let t = 1e6, looks = 0; const go = () => t += 0.002 + (pauses.includes(++looks) ? 60 : 0);
+    performance.now = () => Math.floor(go() / round) * round; Date.now = () => Math.floor(go());
+    try { return HT.clockStep(); } finally { [performance.now, Date.now] = real; }
+  };
+  for (const pauses of [[], [1], [2], [3], [4], [2, 3], [2, 3, 4, 5, 6]]) {
+    for (const round of [0.005, 0.1, 1]) near(step(round, pauses), round, round * 0.02 + 0.006, `rounded to ${round}, pauses ${pauses}`);
+    for (const round of [16.67, 100]) assert.ok(step(round, pauses) > 5, `rounded to ${round} is let in, pauses ${pauses}`);
+  }
+});
 console.log(n, 'tests passed');

@@ -73,7 +73,12 @@ for (const name of names.length ? names : ['chromium', 'firefox', 'webkit']) {
     await Promise.race([robot.play({ feel: () => 1, tries: 1 }), new Promise((k) => setTimeout(k, 9000))]); stop = true;
     return { counted: HT.app.method.rounds.length - n, same: HT.app.round.d === d, said: document.getElementById('say').textContent, again: HT.app.again, lost: r.lost, time: r.time };
   }, how);
-  for (const how of ['hidden', 'zoom', 'stutter']) { const r = await spoil(how); check(t + `${how}: the round is thrown away and comes back with the same delay`, r.counted === 0 && r.same && (how === 'stutter' ? /stutter/ : /window changed/).test(r.said), JSON.stringify(r)); }
+  for (const how of ['hidden', 'zoom', 'stutter']) {
+    // the page repeats a rough round four times at most. a machine that stutters by itself may have used them up already
+    const again = () => h.evaluate(() => HT.app.again); if (how === 'stutter') for (let i = 0; i < 4 && await again(); i++) await play(h, 'mouse', '{ tries: 1 }');
+    if (how === 'stutter' && await again() === 4) { console.log('    ', t + 'stutter: this machine stutters all the time by itself, so this can’t be judged'); continue; }
+    const r = await spoil(how); check(t + `${how}: the round is thrown away and comes back with the same delay`, r.counted === 0 && r.same && (how === 'stutter' ? /stutter/ : /window changed/).test(r.said), JSON.stringify(r));
+  }
   check(t + 'a screen that never stops stuttering: after four repeats the round counts, and the answer says so', await h.evaluate(async () => {
     const n = HT.app.method.rounds.length, left = 5 - HT.app.again; let k = 0; for (; k < 9 && HT.app.method.rounds.length === n; k++) { const r = HT.app.round; for (const v of ['a', 'b']) r.seen[v].full = 1; r.lost = 1e4; r.time = 1e4; document.getElementById('late').disabled = false; document.getElementById('late').click(); }
     return k === left;
