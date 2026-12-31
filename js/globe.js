@@ -102,7 +102,7 @@ HT.drawGlobe = (g, w, h, at, km, o = {}) => {
     g.lineJoin = 'round'; g.lineWidth = 5 * k; g.strokeStyle = dark ? '#efe2c4' : '#04160f'; g.fillStyle = dark ? '#06231a' : '#f4ead3';
     g.strokeText(c.name, box[0] + 2 * k, box[1] + 16 * k); g.fillText(c.name, box[0] + 2 * k, box[1] + 16 * k);
   }
-  if (o.shade) { const s = g.createLinearGradient(0, 0, w * o.shade, 0); s.addColorStop(0, '#03130fd0'); s.addColorStop(0.6, '#03130f90'); s.addColorStop(1, '#03130f00'); g.fillStyle = s; g.fillRect(0, 0, w * o.shade, h); }
+  if (o.shade) { const s = g.createLinearGradient(0, 0, w * o.shade, 0); for (let i = 0; i <= 12; i++) s.addColorStop(i / 12, `rgba(3,19,15,${(0.84 * (0.5 + 0.5 * Math.cos(Math.PI * i / 12))).toFixed(3)})`); g.fillStyle = s; g.fillRect(0, 0, w * o.shade, h); }
   g.restore();
   return { R };
 };

@@ -1,0 +1,19 @@
+name: test
+on: [push, pull_request]
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix: { browser: [chromium, firefox, webkit] }
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npx playwright-core install --with-deps ${{ matrix.browser }}
+      - run: node test/hand.mjs && node test/reach.mjs
+      - run: node test/method.mjs 500
+        if: matrix.browser == 'chromium'
+      - run: node test/delay.mjs ${{ matrix.browser }}
+      - run: node test/page.mjs ${{ matrix.browser }}

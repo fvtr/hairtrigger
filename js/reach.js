@@ -2,9 +2,9 @@
 'use strict';
 globalThis.HT = globalThis.HT || {};
 
-HT.FIBRE = 200;      // km per ms. light in glass: 299,792 km/s / 1.468 = 204; ITU-T G.114 plans with 5 µs per km, which is 200
+HT.FIBRE = 200;      // km per ms. light in glass, two thirds of its speed in vacuum
 HT.SOUND = 0.343;    // m per ms, in air at 20 °C
-HT.NERVE = 0.06;     // m per ms, fast motor nerve in the forearm (50 to 70 m/s)
+HT.NERVE = 0.06;     // m per ms, fast motor nerve in the forearm (50 to 65 m/s)
 HT.EARTH = 6371;
 HT.HALF = Math.PI * HT.EARTH;   // half way round, the farthest any place can be: 20,015 km
 

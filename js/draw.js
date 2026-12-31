@@ -33,6 +33,7 @@
       const right = r.rounds.filter((x) => x.right).length;
       $('why').textContent = `You picked the late light in ${right} of ${r.rounds.length} rounds. A tossed coin gets about ${Math.round(r.rounds.length / 2)}. That isn’t enough to be sure, so there is no number. Fast, wide swings make the delay easiest to feel.`;
     }
+    if (r.bumpy) $('range').textContent += `${R.found ? '. ' : ''}The screen stuttered in ${r.bumpy} round${r.bumpy > 1 ? 's' : ''}, so you may be better than this.`;
     track(); HT.paint(); requestAnimationFrame(tick);
   };
 
@@ -62,7 +63,7 @@
     if (spot.moved) { const b = document.createElement('button'); b.type = 'button'; b.textContent = `Back to ${home.name}`; b.onclick = () => { spot = { ...home }; HT.paint(); }; say(b); }
     else say(home.known ? `${home.name} is the city of your time zone. Drag the globe to move.` : 'Your time zone has no city here, so this is London. Drag the globe to move.');
   }
-  const shape = (w, h) => w > 760 ? { cx: 0.7, cy: 0.47, shade: 0.5, left: w * 0.43, foot: 120, fill: Math.min(0.78, 0.42 * w / Math.min(w, h)), least: Math.min(w * 0.12, h * 0.2) } : { cx: 0.5, cy: 0.5, fill: 0.6, least: w * 0.24 };
+  const shape = (w, h) => w > 760 ? { cx: 0.7, cy: 0.47, shade: 0.62, left: w * 0.43, scale: Math.max(1, Math.min(1.7, w / 1600)), foot: 120 * Math.max(1, Math.min(1.7, w / 1600)), fill: Math.min(0.78, 0.42 * w / Math.min(w, h)), least: Math.min(w * 0.12, h * 0.2) } : { cx: 0.5, cy: 0.5, fill: 0.6, least: w * 0.24 };
   const move = (dx, dy) => { // degrees
     let lon = spot.at[1] + dx; lon = (lon + 540) % 360 - 180;
     spot = { at: [Math.max(-85, Math.min(85, spot.at[0] + dy)), lon], name: '', moved: true }; grow = 1; requestAnimationFrame(HT.paint);

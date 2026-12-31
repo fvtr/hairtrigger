@@ -8,7 +8,7 @@
   let W = 0, H = 0, k = 1, floor = 0, sprite, old = null;
   let screen = 'open', pointer = null, touch = matchMedia('(pointer: coarse)').matches, inside = false, idle = true;
   let last = 0, frames = [], base = 16.7;
-  let method, round, practice, again = 0, trace = null, friend = null, result = null;
+  let method, round, practice, again = 0, bumpy = 0, trace = null, friend = null, result = null;
 
   // ---------- the light
 
@@ -113,7 +113,7 @@
   function start() {
     if (HT.clockStep() > 5) return warn('This browser rounds its clock so much that small delays can’t be made. It is a privacy setting; the test needs another browser.');
     show('test'); body.classList.remove('live'); scrollTo(0, 0);
-    method = new Method(); trace = null; again = 0; practice = true; result = null;
+    method = new Method(); trace = null; again = bumpy = 0; practice = true; result = null;
     $('ticks').innerHTML = Array.from({ length: Method.MANY }, (_, i) => `<i${i >= Method.FEW ? ' class="may"' : ''}></i>`).join('');
     size(); begin(220); words();
   }
@@ -151,12 +151,14 @@
   function choose() {
     if ($('late').disabled || !round) return;
     const r = round, right = r.view === r.late;
-    // the screen stuttered or the window changed: this round never happened, the same delay comes again
-    if (r.spoilt || r.lost > Math.max(50, r.time * 0.08)) {
-      again++; begin(r.d);
-      return words(again > 4 ? 'The screen keeps stuttering, and such rounds don’t count. Closing other programs or plugging in the charger helps.' : r.spoilt && r.spoilt !== 'stutter' ? 'The window changed. That round doesn’t count, here it is again.' : 'The screen stuttered. That round doesn’t count, here it is again.');
+    // the window changed: this round never happened, the same delay comes again. the same when the screen stuttered, but only
+    // four times in a row. a stutter hits A and B alike, so it can make somebody look slower than they are, not quicker
+    const moved = r.spoilt && r.spoilt !== 'stutter', rough = r.spoilt === 'stutter' || r.lost > Math.max(50, r.time * 0.08);
+    if (moved || rough && !practice && again < 4) {
+      if (!moved) again++; begin(r.d);
+      return words(moved ? 'The window changed. That round doesn’t count, here it is again.' : again > 2 ? 'The screen keeps stuttering. Closing other programs or plugging in the charger helps.' : 'The screen stuttered. That round doesn’t count, here it is again.');
     }
-    again = 0;
+    if (rough && !practice) bumpy++; else again = 0;
     if (practice) {
       if (!right) { begin(220); return words('It was the other one. The late light comes after your hand, like a toy on a string. Once more.'); }
       practice = false;
@@ -186,7 +188,7 @@
   function finish() {
     round = null; const a = method.answer();
     show('result'); body.classList.remove('live'); draw(null);
-    HT.show({ ...a, rounds: method.rounds, trace, friend, touch, hz: Math.round(1000 / base), every: hand.every, w: W });
+    HT.show({ ...a, rounds: method.rounds, bumpy, trace, friend, touch, hz: Math.round(1000 / base), every: hand.every, w: W });
     result = a; scrollTo(0, 0); $('ms').focus({ preventScroll: true });
   }
   const paint = () => HT.paint?.();
@@ -212,5 +214,5 @@
   address(); size(); requestAnimationFrame(frame);
   if (HT.clockStep() > 5) warn('This browser rounds its clock so much that small delays can’t be made. It is a privacy setting; the test needs another browser.');
   // for the tests in test/
-  HT.app = { hand, get round() { return round; }, get method() { return method; }, get screen() { return screen; }, get practice() { return practice; }, get base() { return base; } };
+  HT.app = { hand, get round() { return round; }, get method() { return method; }, get screen() { return screen; }, get practice() { return practice; }, get base() { return base; }, get again() { return again; } };
 })();

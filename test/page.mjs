@@ -69,12 +69,16 @@ for (const name of names.length ? names : ['chromium', 'firefox', 'webkit']) {
     const n = HT.app.method.rounds.length, d = HT.app.round.d; const r = HT.app.round; let stop = false;
     if (how === 'hidden') { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden; }
     if (how === 'zoom') dispatchEvent(new Event('resize'));
-    if (how === 'stutter') { (async () => { while (!stop) { const e = performance.now() + 70; while (performance.now() < e); await new Promise((k) => setTimeout(k, 130)); } })(); }
+    if (how === 'stutter') { (async () => { while (!stop) { const e = performance.now() + Math.max(70, HT.app.base * 3); while (performance.now() < e); await new Promise((k) => setTimeout(k, 130)); } })(); }
     await Promise.race([robot.play({ feel: () => 1, tries: 1 }), new Promise((k) => setTimeout(k, 9000))]); stop = true;
-    return { counted: HT.app.method.rounds.length - n, same: HT.app.round.d === d, said: document.getElementById('say').textContent };
+    return { counted: HT.app.method.rounds.length - n, same: HT.app.round.d === d, said: document.getElementById('say').textContent, again: HT.app.again, lost: r.lost, time: r.time };
   }, how);
-  for (const how of ['hidden', 'zoom', 'stutter']) { const r = await spoil(how); check(t + `${how}: the round is thrown away and comes back with the same delay`, r.counted === 0 && r.same && /count/.test(r.said), r.said); }
-  check(t + 'guessing gets no number', await h.evaluate(async () => { const m = HT.app.method; while (m.rounds.length < 39) m.tell(m.next(), m.rounds.length % 2 === 0); await robot.play({ feel: () => 0 }); return /Couldn/.test(ms.textContent) && document.getElementById('globe').hidden && document.getElementById('address').hidden; })); await hp.close();
+  for (const how of ['hidden', 'zoom', 'stutter']) { const r = await spoil(how); check(t + `${how}: the round is thrown away and comes back with the same delay`, r.counted === 0 && r.same && (how === 'stutter' ? /stutter/ : /window changed/).test(r.said), JSON.stringify(r)); }
+  check(t + 'a screen that never stops stuttering: after four repeats the round counts, and the answer says so', await h.evaluate(async () => {
+    const n = HT.app.method.rounds.length, left = 5 - HT.app.again; let k = 0; for (; k < 9 && HT.app.method.rounds.length === n; k++) { const r = HT.app.round; for (const v of ['a', 'b']) r.seen[v].full = 1; r.lost = 1e4; r.time = 1e4; document.getElementById('late').disabled = false; document.getElementById('late').click(); }
+    return k === left;
+  }));
+  check(t + 'guessing gets no number', await h.evaluate(async () => { const m = HT.app.method; while (m.rounds.length < 39) m.tell(m.next(), m.rounds.length % 2 === 0); await robot.play({ feel: () => 0 }); return /Couldn/.test(ms.textContent) && /stuttered in/.test(range.textContent) && document.getElementById('globe').hidden && document.getElementById('address').hidden; })); await hp.close();
   await b.close();
 }
 for (const f of [one, frame]) fs.rmSync(f, { force: true });

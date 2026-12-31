@@ -68,7 +68,7 @@ h1 { font-weight: 900; font-size: min(12.6vw, 22.5vh); line-height: .95; letter-
 /* the answer */
 #result { padding: 0 max(5vw, 20px) 90px; max-width: 1500px; margin: auto; }
 .top { position: relative; min-height: max(100vh, 640px); min-height: max(100svh, 640px); display: flex; align-items: center; }
-.number { position: relative; width: min(43%, 34em); pointer-events: none; padding-bottom: 5vh; }
+.number { position: relative; width: min(43%, 34em); pointer-events: none; padding: 3vh 0 5vh; }
 #before { font-size: clamp(22px, 2.2vw, 34px); font-weight: 600; }
 #ms { font-weight: 900; font-size: clamp(110px, 15.5vw, 250px); line-height: .92; letter-spacing: -.05em; margin-left: -.04em; white-space: nowrap; }
 #ms small { font-size: .36em; letter-spacing: -.02em; margin-left: .16em; }
@@ -101,6 +101,16 @@ h3 { font-weight: 850; font-size: clamp(30px, 3.9vw, 60px); line-height: 1.04; l
   .lamp:hover, .row button:hover { background: var(--ivory); color: var(--night); }
   #late:enabled:hover { background: #e6c581; }
 }
+@media (min-width: 1900px) {
+  body { font-size: min(1.12vw, 30px); }
+  #result { max-width: 84vw; }
+  .number { width: 40%; }
+  #ms { font-size: min(15.5vw, 34vh); }
+  #before { font-size: min(1.9vw, 52px); }
+  #range, #why, #friend, #faster, #else, #lead, #say { font-size: min(1.25vw, 36px); }
+  #where { font-size: min(1vw, 28px); }
+  .row input { width: 22em; }
+}
 @media (max-width: 760px) {
   body { font-size: 17px; }
   h1 { font-size: min(12.2vw, 13.4vh); }
@@ -121,5 +131,6 @@ h3 { font-weight: 850; font-size: clamp(30px, 3.9vw, 60px); line-height: 1.04; l
 @media (max-height: 520px) and (orientation: landscape) {
   #say { font-size: 16px; top: 8px; } #bar { padding-top: 16px; padding-bottom: 10px; } .side { width: 62px; font-size: 30px; } #keys { display: none; }
   h1 { font-size: min(10vw, 24vh); } #lead { font-size: 16px; } .lamp { width: 92px; }
+  #ms { font-size: min(38vw, 46vh); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
