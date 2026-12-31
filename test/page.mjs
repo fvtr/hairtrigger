@@ -1,0 +1,81 @@
+// the page as one file, opened by double click and inside a sandboxed frame, played by a made-up person, and cheated.
+//   node test/page.mjs [chromium firefox webkit]
+import * as pw from 'playwright-core';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+const launch = (name) => pw[name].launch({ ...(name === 'chromium' ? { args: ['--mute-audio'] } : {}), ...(process.env.CHANNEL ? { channel: process.env.CHANNEL } : {}) });   // CHANNEL=chrome: the installed one
+import { robot } from './robot.mjs';
+const names = process.argv.slice(2), one = path.join(os.tmpdir(), 'hairtrigger-page.html'), frame = path.join(os.tmpdir(), 'hairtrigger-frame.html'), bad = [];
+execFileSync('node', [fileURLToPath(new URL('../tools/one.mjs', import.meta.url)), one]);
+fs.writeFileSync(frame, `<body style="margin:0"><iframe sandbox="allow-scripts" style="border:0;width:100vw;height:100vh;display:block" srcdoc="${fs.readFileSync(one, 'utf8').replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"></iframe>`);
+let n = 0; const check = (name, ok, more = '') => { n++; if (!ok) bad.push(name + ' ' + more); console.log(ok ? 'ok  ' : 'FAIL', name, more); };
+
+for (const name of names.length ? names : ['chromium', 'firefox', 'webkit']) {
+  const b = await launch(name);
+  console.log(name, b.version(), process.platform);
+  const open = async (url, o = {}) => {
+    const c = await b.newContext({ viewport: { width: 1280, height: 720 }, timezoneId: 'Europe/London', ...o }), page = await c.newPage(); page.asked = [];
+    page.on('pageerror', (e) => bad.push(`${name} error: ${e.message}`)); page.on('request', (r) => { if (!/^(file:.*hairtrigger-(page|frame)\.html|data:|about:|blob:)/.test(r.url())) page.asked.push(r.url()); });
+    await page.goto(url); const f = page.frames().at(-1); await f.waitForFunction(() => window.HT?.app); await f.evaluate(robot); return [f, page, c];
+  };
+  const play = (f, kind, more = '{}') => f.evaluate(([kind, more]) => robot.play({ feel: () => 0.98, kind, ...new Function('return ' + more)() }), [kind, more]);
+  const text = (f, id) => f.evaluate((i) => document.getElementById(i).textContent, id);
+
+  // a whole visit: practice, two rounds by hand, the ones between answered without the screen, the last one by hand
+  // four visits at once, as four pages of one browser
+  await Promise.all([['file', pathToFileURL(one).href + '#14', 'mouse', {}], ['frame', pathToFileURL(frame).href, 'mouse', {}], ['phone', pathToFileURL(one).href, 'touch', { viewport: { width: 390, height: 844 }, hasTouch: true, deviceScaleFactor: 2 }], ['phone in a frame', pathToFileURL(frame).href, 'touch', { viewport: { width: 360, height: 640 }, hasTouch: true }]].map(async ([where, url, kind, o]) => {
+    const [f, page, c] = await open(url, o), t = `${name}, ${where}: `;
+    if (where === 'file') check(t + 'the friend’s number is on the first page', await text(f, 'start') === 'Beat 14');
+    if (where === 'frame') check(t + 'storage is out of reach and nobody minds', await f.evaluate(() => { try { localStorage; return false; } catch { return origin === 'null'; } }));
+    await f.evaluate(() => document.getElementById('start').click());
+    const p = await play(f, kind, '{ stop: 2 }'); check(t + 'two rounds by hand', p.played === 2 && await f.evaluate(() => HT.app.method.rounds.length) === 2);
+    await f.evaluate(() => { const m = HT.app.method; robot.skip(HT.Method.MANY - 3, (d) => HT.Method.right(d, [18, 2.5, 0])); });
+    await play(f, kind);
+    const r = await f.evaluate(() => ({ screen: HT.app.screen, ms: ms.textContent, range: range.textContent, where: document.getElementById('where').textContent, link: address.value, wide: document.documentElement.scrollWidth - innerWidth, thread: !document.getElementById('thread-part').hidden }));
+    check(t + 'an answer', r.screen === 'result' && (/^\d+ms$/.test(r.ms) || /Couldn/.test(r.ms)) && r.wide <= 0, JSON.stringify([r.ms, r.range, r.link]));
+    if (/^\d+ms$/.test(r.ms)) {
+      check(t + 'globe, thread and link', r.where.includes('London') && r.thread && r.link === `https://fvtr.github.io/hairtrigger/#${parseInt(r.ms)}`);
+      await f.evaluate(() => { document.getElementById('picture').click(); document.getElementById('copy').click(); }); await page.waitForTimeout(200);
+      check(t + 'picture', await f.evaluate(async () => { const i = document.getElementById('card'); await i.decode(); return i.naturalWidth === 1200; }));
+      const g = await f.evaluate(() => { const c = document.getElementById('globe').getContext('2d').getImageData(0, 0, 400, 400).data; return c.some((v) => v > 60); }); check(t + 'globe is drawn', g);
+    }
+    check(t + 'no network', page.asked.length === 0, page.asked.join(' '));
+    await c.close();
+  }));
+
+  // cheats: groups that don't depend on each other, side by side
+  const t = name + ', ';
+  const lone = async (more) => { const [f, page] = await open(pathToFileURL(one).href), out = await f.evaluate(async (more) => { document.getElementById('start').click(); robot.play({ feel: () => 1, ...more }); await new Promise((r) => setTimeout(r, 1500)); return document.getElementById('late').disabled; }, more); await page.close(); return out; };
+  await Promise.all([
+    async () => check(t + 'holding still opens nothing', await lone({ still: true })),
+    async () => check(t + 'trembling in one spot opens nothing', await lone({ wiggle: 5 })),
+    async () => {
+      const [k, kp] = await open(pathToFileURL(one).href); await k.evaluate(() => document.getElementById('start').click()); await kp.waitForTimeout(500);
+      const v = () => k.evaluate(() => HT.app.round.view), v0 = await v(); await kp.keyboard.press(' '); const v1 = await v(); await kp.keyboard.press('Enter'); check(t + 'space switches, enter waits for the light', v0 === 'a' && v1 === 'b' && await k.evaluate(() => HT.app.practice)); await kp.close();
+    },
+    async () => {
+      const [z, zp] = await open(pathToFileURL(one).href); check(t + 'a clock rounded to 16.7 ms is refused', await z.evaluate(() => { const real = performance.now.bind(performance); performance.now = () => Math.floor(real() / 16.67) * 16.67; document.getElementById('start').click(); return HT.app.screen === 'open' && !document.getElementById('warn').hidden; })); await zp.close();
+    },
+    ...[['#0', 'Start'], ['#999', 'Start'], ['#<img src=x onerror=alert(1)>', 'Start'], ['#7', 'Beat 7']].map(([hash, want]) => async () => { const [q, qp] = await open(pathToFileURL(one).href + hash); check(t + 'address ' + hash, await text(q, 'start') === want); await qp.close(); }),
+  ].map((go) => go()));
+  // alone, because it makes the page stutter on purpose
+  const fresh = async () => { const [f, page] = await open(pathToFileURL(one).href); await f.evaluate(() => document.getElementById('start').click()); await play(f, 'mouse', '{ stop: 1 }'); return [f, page]; };
+  const [h, hp] = await fresh(), count = () => h.evaluate(() => HT.app.method.rounds.length);
+  check(t + 'a second pointer is ignored', await h.evaluate(() => { const a = HT.app.hand.t.length; for (let i = 0; i < 20; i++) document.body.dispatchEvent(new PointerEvent('pointermove', { clientX: i * 30, clientY: 200, pointerId: 9, isPrimary: false, pointerType: 'touch', bubbles: true })); return HT.app.hand.t.length === a; }));
+  const spoil = (how) => h.evaluate(async (how) => {
+    const n = HT.app.method.rounds.length, d = HT.app.round.d; const r = HT.app.round; let stop = false;
+    if (how === 'hidden') { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden; }
+    if (how === 'zoom') dispatchEvent(new Event('resize'));
+    if (how === 'stutter') { (async () => { while (!stop) { const e = performance.now() + 70; while (performance.now() < e); await new Promise((k) => setTimeout(k, 130)); } })(); }
+    await Promise.race([robot.play({ feel: () => 1, stop: 1 }), new Promise((k) => setTimeout(k, 9000))]); stop = true;
+    return { counted: HT.app.method.rounds.length - n, same: HT.app.round.d === d, said: document.getElementById('say').textContent };
+  }, how);
+  for (const how of ['hidden', 'zoom', 'stutter']) { const r = await spoil(how); check(t + `${how}: the round is thrown away and comes back with the same delay`, r.counted === 0 && r.same && /count/.test(r.said), r.said); }
+  check(t + 'guessing gets no number', await h.evaluate(async () => { const m = HT.app.method; while (m.rounds.length < 39) m.tell(m.next(), m.rounds.length % 2 === 0); await robot.play({ feel: () => 0 }); return /Couldn/.test(ms.textContent) && document.getElementById('globe').hidden && document.getElementById('address').hidden; })); await hp.close();
+  await b.close();
+}
+for (const f of [one, frame]) fs.rmSync(f, { force: true });
+console.log(bad.length ? `FAILED\n${bad.join('\n')}` : `${n} checks passed`); process.exit(bad.length ? 1 : 0);

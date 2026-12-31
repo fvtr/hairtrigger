@@ -144,7 +144,7 @@
     $('say').textContent = text ?? (practice
       ? touch ? 'Put a finger down and swing it from side to side. In A or B, the light falls behind. Your finger hides the middle, so watch the rim.' : 'Swing the light quickly from side to side. In one of A and B, it falls behind your hand.'
       : n < 2 ? 'Now it counts. The delays get smaller. When you can’t tell, guess.' : '');
-    $('keys').textContent = touch ? 'Tap anywhere to switch' : 'Click or space to switch, enter to choose';
+    $('keys').textContent = touch ? 'Tap to switch' : 'Click or space to switch, enter to choose';
   }
 
   function choose() {

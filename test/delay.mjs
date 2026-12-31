@@ -5,16 +5,21 @@
 // then the browser's own mouse input does the same once, to show that real events with real time stamps give the same.
 import * as pw from 'playwright-core';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+const launch = (name) => pw[name].launch({ ...(name === 'chromium' ? { args: ['--mute-audio'] } : {}), ...(process.env.CHANNEL ? { channel: process.env.CHANNEL } : {}) });   // CHANNEL=chrome: the installed one
 const args = process.argv.slice(2), md = args.includes('--md'), names = args.filter((a) => !a.startsWith('--'));
-const file = '/tmp/hairtrigger-delay.html';
-execFileSync('node', [new URL('../tools/one.mjs', import.meta.url).pathname, file]);
+const file = path.join(os.tmpdir(), 'hairtrigger-delay.html');
+execFileSync('node', [fileURLToPath(new URL('../tools/one.mjs', import.meta.url)), file]);
 const table = [], bad = [];
+
 for (const name of names.length ? names : ['chromium', 'firefox', 'webkit']) {
-  const b = await pw[name].launch(name === 'chromium' ? { args: ['--mute-audio'] } : {});
+  const b = await launch(name); console.log(name, b.version(), process.platform);
   const page = await b.newPage({ viewport: { width: 1000, height: 640 } });
   page.on('pageerror', (e) => bad.push(name + ' ' + e.message));
-  await page.goto('file://' + file); await page.mouse.move(500, 200); await page.mouse.click(500, 200); await page.evaluate(() => document.getElementById('start').click());
+  await page.goto(pathToFileURL(file).href); await page.mouse.move(500, 200); await page.mouse.click(500, 200); await page.evaluate(() => document.getElementById('start').click());
   const rows = await page.evaluate(async () => {
     const V = 1000, X0 = 100, X1 = 900, Y = 220, g = document.getElementById('light').getContext('2d'), k = document.getElementById('light').width / innerWidth;
     const path = (t) => { const L = X1 - X0, u = (t * V / 1000) % (2 * L); return u < L ? X0 + u : X1 - (u - L); };

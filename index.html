@@ -18,7 +18,7 @@
 <canvas id="light" aria-hidden="true"></canvas>
 
 <main id="open">
-  <h1 class="lit">How many milliseconds can you feel?</h1>
+  <h1 class="lit">How many <br>milliseconds <br>can you feel?</h1>
   <div class="below">
     <p id="lead">Move the light. In the test there are two of them, and one is late by a few milliseconds. You say which.</p>
     <button id="start" class="lamp" type="button">Start</button>
@@ -41,6 +41,7 @@
 
 <article id="result" hidden>
   <header class="top">
+    <canvas id="globe" tabindex="0" role="img"></canvas>
     <div class="number">
       <p id="before">You can feel</p>
       <h2 id="ms" tabindex="-1"></h2>
@@ -48,10 +49,7 @@
       <p id="why"></p>
       <p id="friend" hidden></p>
     </div>
-    <figure class="world">
-      <canvas id="globe" tabindex="0" role="img"></canvas>
-      <figcaption id="where"></figcaption>
-    </figure>
+    <p id="where"></p>
   </header>
 
   <section id="thread-part">
@@ -63,8 +61,7 @@
   <section id="ruler-part">
     <h3 id="ruler-title"></h3>
     <div id="ruler"></div>
-    <p id="faster"></p>
-    <p id="else"></p>
+    <div class="pair"><p id="faster"></p><p id="else"></p></div>
   </section>
 
   <section id="track-part">
@@ -87,12 +84,14 @@
 
   <section id="fine">
     <h3>What is measured</h3>
+    <div>
     <p>Extra delay. Your mouse, computer and screen take their own time, usually a few dozen milliseconds, and that is in both versions. The page can't see it. It adds a known delay to one of them.</p>
     <p>The late light is drawn where your hand was that long ago, read between the reports of your mouse. So it doesn't jump in steps of a frame, and 3 ms is 3 ms on a slow screen too.</p>
     <p>Your limit is the delay you pick correctly three times out of four. It changes with the hand, the screen, the day and practice. The range is where it lies with 90 % probability.</p>
     <p>The circle is the best case. It takes light in glass, 200 km in a millisecond, straight there and straight back, with no computer in between. Real cables take detours, so real answers come later. A radio link or a satellite can beat glass, but nothing beats light in vacuum, which would make the circle half again as large.</p>
     <p>It holds for things that have to ask the far end before they move: a game that runs on somebody else's computer, a remote desktop, a robot. A web page that reacts by itself first can hide the trip.</p>
     <p>Nothing leaves this page. It loads nothing, sends nothing and stores nothing. <a href="https://github.com/fvtr/hairtrigger">Source, measurements and sources of the numbers</a>.</p>
+    </div>
   </section>
 </article>
 

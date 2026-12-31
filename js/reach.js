@@ -30,10 +30,11 @@ HT.home = (zone) => {
 // the last cities inside the circle and the first ones outside, biggest first when they are equally near the line
 HT.edge = (at, km, n = 3) => {
   const all = HT.cityList().map((c) => ({ ...c, km: HT.distance(at, c.at) })).filter((c) => c.km > 40);
+  const chosen = [], apart = Math.max(250, Math.min(1500, km * 0.42));
   const near = (list) => {
     const out = [];
-    for (const c of list.sort((a, b) => Math.abs(a.km - km) / Math.sqrt(a.size + 6) - Math.abs(b.km - km) / Math.sqrt(b.size + 6)))
-      if (out.length < n && out.every((o) => HT.distance(o.at, c.at) > 300)) out.push(c);
+    for (const c of list.sort((a, b) => Math.abs(a.km - km) / (a.size + 6) ** 0.35 - Math.abs(b.km - km) / (b.size + 6) ** 0.35))
+      if (out.length < n && chosen.every((o) => HT.distance(o.at, c.at) > apart)) { out.push(c); chosen.push(c); }
     return out.sort((a, b) => a.km - b.km);
   };
   return { inside: near(all.filter((c) => c.km <= km)), outside: near(all.filter((c) => c.km > km)) };

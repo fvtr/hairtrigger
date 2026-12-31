@@ -18,12 +18,18 @@ HT.coastRings = () => {
 };
 HT.vec = ([lat, lon]) => { const r = Math.PI / 180, c = Math.cos(lat * r); return [c * Math.cos(lon * r), c * Math.sin(lon * r), Math.sin(lat * r)]; };
 
+// radius in pixels: as given, or larger when the circle would be too small to see
+HT.globeSize = (r, km, least = 90) => Math.max(r, Math.min(r * 5, least / Math.sin(Math.min(Math.PI / 2, km / HT.EARTH))));
+
+// a circle so large that it runs round the back: then the whole ball has to be in sight
+HT.globeFill = (fill, cap) => fill + (Math.min(fill, 0.45) - fill) * Math.max(0, Math.min(1, (cap - 0.4) / 0.6));
+
 // g: canvas context, w x h, at: [lat, lon] of the middle of the light, km: radius, o: options
 HT.drawGlobe = (g, w, h, at, km, o = {}) => {
   const r = Math.PI / 180, cap = Math.min(Math.PI, km / HT.EARTH), size = Math.min(w, h);
   // a small circle is looked at from nearer by; a huge one from the side, so that its edge stays in sight
   const zoomCap = (o.fullKm ?? km) / HT.EARTH;
-  const R = size * 0.46 * Math.min(7, Math.max(1, 0.62 / Math.sin(Math.min(Math.PI / 2, Math.max(0.02, zoomCap)))));
+  const R = HT.globeSize(size * HT.globeFill(o.fill || 0.47, zoomCap), o.fullKm ?? km, o.least);
   const away = Math.max(0, Math.min(Math.PI * 0.9, zoomCap - 0.9));
   let lon = at[1] * r - away, lat = Math.max(-1.35, Math.min(1.35, at[0] * r * (1 - Math.min(1, away))));
   const cx = w * (o.cx ?? 0.5), cy = h * (o.cy ?? 0.5), sl = Math.sin(lon), cl = Math.cos(lon), sp = Math.sin(lat), cp = Math.cos(lat);
@@ -43,12 +49,19 @@ HT.drawGlobe = (g, w, h, at, km, o = {}) => {
     let u = cross(v, t); const l = Math.hypot(...u); u = u.map((k) => k / l); const s = cross(v, u);
     return Array.from({ length: 240 }, (_, i) => { const b = i / 120 * Math.PI; return see(v.map((k, j) => k * Math.cos(a) + (u[j] * Math.cos(b) + s[j] * Math.sin(b)) * Math.sin(a))); });
   };
+  // is this direction inside the circle? asked of the rim of the globe, by the angle on the screen
+  const [vx, vy, vz] = HT.vec(at), hx3 = -vx * sl + vy * cl, hf = vx * cl + vy * sl, hy3 = vz * cp - hf * sp, home = vz * sp + hf * cp;
+  const rimLit = (q, a) => Math.cos(q) * hx3 - Math.sin(q) * hy3 >= Math.cos(a);
+  // the part of the disc that lies inside: the visible piece of the line, closed along the rim on the side that is inside
   const capPath = (a) => {
-    const p = new Path2D(), big = a > Math.PI / 2;
-    const pts = big ? ringAt([-at[0], at[1] + 180], Math.PI - a) : ringAt(at, a);
-    if (big) disc(p);
-    if (pts.some((q) => q[2] > 0)) { pts.forEach((q, i) => { const [x, y] = limb(q); i ? p.lineTo(x, y) : p.moveTo(x, y); }); p.closePath(); }
-    return p;
+    const p = new Path2D(), pts = ringAt(at, a), n = pts.length, seen = pts.filter((q) => q[2] >= 0).length;
+    if (!seen) { if (home >= Math.cos(a)) disc(p); return p; }
+    if (seen === n) { if (rimLit(0, a)) disc(p); pts.forEach((q, i) => p[i ? 'lineTo' : 'moveTo'](q[0], q[1])); p.closePath(); return p; }
+    const from = pts.findIndex((q, i) => q[2] >= 0 && pts[(i + n - 1) % n][2] < 0), arc = [];
+    for (let i = from; pts[i % n][2] >= 0; i++) arc.push(pts[i % n]);
+    arc.forEach((q, i) => p[i ? 'lineTo' : 'moveTo'](q[0], q[1]));
+    const angle = (q) => Math.atan2(q[1] - cy, q[0] - cx), start = angle(arc.at(-1)), way = (angle(arc[0]) - start + 4 * Math.PI) % (2 * Math.PI), ahead = rimLit(start + way / 2, a);
+    p.arc(cx, cy, R, start, start + way, !ahead); p.closePath(); return p;
   };
 
   g.save();
@@ -72,24 +85,24 @@ HT.drawGlobe = (g, w, h, at, km, o = {}) => {
   if (o.friendKm) line(ringAt(at, Math.min(3.1, o.friendKm / HT.EARTH)), '#a9cfda', 2.5 * k, [2 * k, 7 * k]);
   g.restore();
 
-  // names: the ones near the line, each where it fits
-  const taken = [], font = (s, b) => `${b} ${s * k}px Besley, Georgia, serif`;
-  const label = (c, own) => {
-    const [x, y, z] = see(HT.vec(c.at)); if (z < 0.08 || x < 8 * k || x > w - 8 * k || y < 10 * k || y > h - 10 * k) return;
-    g.font = font(own ? 19 : 16, own ? 850 : 650);
-    const tw = g.measureText(c.name).width, th = 20 * k;
-    const spots = [[11 * k, 6 * k], [-tw - 11 * k, 6 * k], [-tw / 2, -13 * k], [-tw / 2, 25 * k]];
-    const spot = spots.map(([a, b]) => [x + a - 3 * k, y + b - 16 * k, tw + 6 * k, th]).find((b) => b[0] > 2 && b[0] + b[2] < w - 2 && b[1] > 2 && b[1] + b[3] < h - 2 && taken.every((t) => b[0] > t[0] + t[2] || t[0] > b[0] + b[2] || b[1] > t[1] + t[3] || t[1] > b[1] + b[3]));
-    if (!spot && !own) return;
-    const b = spot || [x + 8 * k, y - 10 * k, tw, th];
-    taken.push(b, [x - 5 * k, y - 5 * k, 10 * k, 10 * k]);
-    const inLight = HT.distance(at, c.at) <= km;
-    g.lineJoin = 'round'; g.lineWidth = 4.5 * k; g.strokeStyle = inLight ? '#f4ead3e6' : '#04160fe0'; g.fillStyle = inLight ? '#06231a' : '#f4ead3';
-    g.beginPath(); g.arc(x, y, (own ? 6 : 4) * k, 0, 7); g.lineWidth = 3 * k; g.stroke(); g.fill();
-    g.lineWidth = 4.5 * k; g.strokeText(c.name, b[0] + 3 * k, b[1] + 16 * k); g.fillText(c.name, b[0] + 3 * k, b[1] + 16 * k);
-  };
-  if (hz > 0.05 && o.home) label({ name: o.home, at }, true);
-  for (const c of o.cities || []) label(c, false);
+  // names: the ones near the line, each where it fits, and never on another city's dot
+  const list = [...hz > 0.05 && o.home ? [{ name: o.home, at, own: true }] : [], ...(o.cities || [])].map((c) => ({ ...c, p: see(HT.vec(c.at)) })).filter(({ p: [x, y, z] }) => z > 0.08 && x > 8 * k && x < w - 8 * k && y > (o.top || 10 * k) && y < h - (o.foot || 10 * k) && x > (o.left || 0));
+  const dot = ({ p: [x, y] }) => [x - 8 * k, y - 8 * k, 16 * k, 16 * k], hit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+  const taken = [], inLight = (x, y) => Math.hypot(x - hx, y - hy) < reach * 0.96 && cap < Math.PI / 2;
+  for (const c of list) {
+    const [x, y] = c.p, own = c.own; g.font = `${own ? 850 : 700} ${(own ? 20 : 16) * k}px Besley, Georgia, serif`;
+    const tw = g.measureText(c.name).width, right = [x + 11 * k, y - 10 * k], left = [x - tw - 11 * k, y - 10 * k], up = [x - tw / 2, y - 30 * k], down = [x - tw / 2, y + 10 * k];
+    const lit = own || HT.distance(at, c.at) <= km, away = x > hx ? right : left, back = x > hx ? left : right;
+    const box = [...own ? [right, left, up, down] : [away, up, down, back]].map(([a, b]) => [a - 2 * k, b, tw + 4 * k, 20 * k])
+      .find((b) => b[0] > 2 && b[0] + b[2] < w - 2 && b[1] > 2 && b[1] + b[3] < h - 2 && !taken.some((t) => hit(b, t)) && !list.some((o) => o !== c && hit(b, dot(o))));
+    const mark = (r, style) => { g.fillStyle = style; g.beginPath(); g.arc(x, y, r * k, 0, 7); g.fill(); };
+    mark(own ? 8.5 : 6.5, lit ? '#f4ead3' : '#04160f'); mark(own ? 6 : 4, lit ? '#06231a' : '#f4ead3');
+    if (!box) continue; taken.push(box);
+    const dark = [0, 1].every((i) => [0, 1].every((j) => inLight(box[0] + i * box[2], box[1] + j * box[3])));
+    g.lineJoin = 'round'; g.lineWidth = 5 * k; g.strokeStyle = dark ? '#efe2c4' : '#04160f'; g.fillStyle = dark ? '#06231a' : '#f4ead3';
+    g.strokeText(c.name, box[0] + 2 * k, box[1] + 16 * k); g.fillText(c.name, box[0] + 2 * k, box[1] + 16 * k);
+  }
+  if (o.shade) { const s = g.createLinearGradient(0, 0, w * o.shade, 0); s.addColorStop(0, '#03130fd0'); s.addColorStop(0.6, '#03130f90'); s.addColorStop(1, '#03130f00'); g.fillStyle = s; g.fillRect(0, 0, w * o.shade, h); }
   g.restore();
   return { R };
 };

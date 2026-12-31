@@ -31,7 +31,7 @@ for (const f of JSON.parse(land).features) {
 const cities = JSON.parse(places).features.map((f) => f.properties)
   .filter((p) => p.pop_max > 1.4e6 || p.adm0cap && p.pop_max > 2e5 || ['Reykjavík', 'Honolulu', 'Anchorage', 'Perth', 'Wellington', 'Nuuk', 'Suva', 'Cape Town', 'Marseille', 'Halifax', 'Edinburgh', 'Bergen', 'Darwin', 'Las Vegas', 'Ushuaia', 'Punta Arenas', 'Murmansk', 'Noumea', 'Papeete'].includes(p.name))
   .sort((a, b) => b.pop_max - a.pop_max)
-  .map((p) => [p.name.replace('Washington, D.C.', 'Washington'), +p.latitude.toFixed(1), +p.longitude.toFixed(1), Math.round(p.pop_max / 1e5)]);
+  .map((p) => [p.name.replace('Washington, D.C.', 'Washington').replace('Shenyeng', 'Shenyang').replace('Bogota', 'Bogotá'), +p.latitude.toFixed(1), +p.longitude.toFixed(1), Math.round(p.pop_max / 1e5)]);
 
 const deg = (s) => { const m = /^([+-])(\d{2,3})(\d\d)(\d\d)?$/.exec(s); return (m[1] === '-' ? -1 : 1) * (+m[2] + m[3] / 60); };
 const z = zones.split('\n').filter((l) => l && l[0] !== '#').map((l) => {
