@@ -1,0 +1,14 @@
+[
+ {"name":"FARICE-1","between":"Seyðisfjörður, Dunnet Bay","a":[65.26,-14.01],"b":[58.61,-3.35],"km":1205},
+ {"name":"Southern Cross","between":"Sydney, Auckland","a":[-33.91,151.19],"b":[-36.79,174.62],"km":2280},
+ {"name":"Southern Cross","between":"Spencer Beach, Morro Bay","a":[20.02,-155.82],"b":[35.37,-120.85],"km":4135},
+ {"name":"Southern Cross","between":"Kahe Point, Hillsboro","a":[21.35,-158.13],"b":[45.52,-122.99],"km":4540},
+ {"name":"EXA Express","between":"Halifax, Brean","a":[44.65,-63.57],"b":[51.3,-3.01],"km":4600},
+ {"name":"EllaLink","between":"Sines, Fortaleza","a":[37.95,-8.87],"b":[-3.72,-38.54],"km":5900},
+ {"name":"Grace Hopper","between":"New York (Bellport), Bude","a":[40.76,-72.94],"b":[50.79,-4.56],"km":6250},
+ {"name":"Dunant","between":"Virginia Beach, Saint-Hilaire-de-Riez","a":[36.85,-75.98],"b":[46.72,-1.95],"km":6600},
+ {"name":"MAREA","between":"Virginia Beach, Bilbao","a":[36.85,-75.98],"b":[43.38,-2.98],"km":6605},
+ {"name":"Southern Cross","between":"Auckland, Spencer Beach","a":[-36.79,174.77],"b":[20.02,-155.82],"km":8000},
+ {"name":"Unity","between":"Chikura, Los Angeles","a":[34.95,139.96],"b":[33.86,-118.4],"km":10000},
+ {"name":"Curie","between":"Los Angeles, Valparaíso","a":[33.86,-118.4],"b":[-33.05,-71.62],"km":10476}
+]

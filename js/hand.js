@@ -64,7 +64,7 @@ HT.Hand = class {
     this.moved = last > this.seen;
     if (this.moved) {
       this.ages.push(age); if (this.ages.length > 16) this.ages.shift();
-      this.lead = Math.min(80, Math.max(0, ...this.ages) + 1.5 * this.every + 1);
+      this.lead = Math.min(80, Math.max(0, ...this.ages) + 2.1 * this.every + 1);
       this.seen = last;
     }
     this.clock = Math.max(this.clock, last + Math.max(0, age - this.lead));

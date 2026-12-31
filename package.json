@@ -1,0 +1,9 @@
+{
+  "name": "hairtrigger", "version": "1.0.0", "private": true, "type": "module", "license": "MIT",
+  "description": "How many milliseconds can you feel? A blind test, and a circle on the globe.",
+  "scripts": {
+    "test": "node test/hand.mjs && node test/reach.mjs && node test/method.mjs && node test/delay.mjs && node test/page.mjs",
+    "one": "node tools/one.mjs"
+  },
+  "devDependencies": { "playwright-core": "1.61.1" }
+}
