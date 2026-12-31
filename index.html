@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>hairtrigger: how many milliseconds can you feel?</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="A blind test that finds the smallest delay you can feel, and draws it on the globe.">
+<meta name="theme-color" content="#062019">
+<meta property="og:title" content="How many milliseconds can you feel?">
+<meta property="og:description" content="A blind test that finds the smallest delay you can feel, and draws it on the globe.">
+<meta property="og:image" content="https://fvtr.github.io/hairtrigger/card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b3327'/%3E%3Cpath d='M5 24 20 12' stroke='%239cc3cf' stroke-width='2'/%3E%3Ccircle cx='21' cy='11' r='6' fill='%23f4ead3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="open">
+
+<canvas id="light" aria-hidden="true"></canvas>
+
+<main id="open">
+  <h1 class="lit">How many milliseconds can you feel?</h1>
+  <div class="below">
+    <p id="lead">Move the light. In the test there are two of them, and one is late by a few milliseconds. You say which.</p>
+    <button id="start" class="lamp" type="button">Start</button>
+  </div>
+  <p id="warn" role="status" hidden></p>
+</main>
+
+<section id="test" aria-label="The test" hidden>
+  <p id="say" role="status"></p>
+  <div id="bar">
+    <div id="ticks" aria-hidden="true"></div>
+    <button id="a" class="side" type="button" aria-label="Show A"><span>A</span></button>
+    <div class="mid">
+      <button id="late" type="button" disabled>Move the light in both</button>
+      <p id="keys"></p>
+    </div>
+    <button id="b" class="side" type="button" aria-label="Show B"><span>B</span></button>
+  </div>
+</section>
+
+<article id="result" hidden>
+  <header class="top">
+    <div class="number">
+      <p id="before">You can feel</p>
+      <h2 id="ms" tabindex="-1"></h2>
+      <p id="range"></p>
+      <p id="why"></p>
+      <p id="friend" hidden></p>
+    </div>
+    <figure class="world">
+      <canvas id="globe" tabindex="0" role="img"></canvas>
+      <figcaption id="where"></figcaption>
+    </figure>
+  </header>
+
+  <section id="thread-part">
+    <h3>This is what that looks like</h3>
+    <p id="thread-say"></p>
+    <canvas id="thread" role="img" aria-label="Your own stroke, slowed down fifty times, with the late light trailing behind your hand on a thread"></canvas>
+  </section>
+
+  <section id="ruler-part">
+    <h3 id="ruler-title"></h3>
+    <div id="ruler"></div>
+    <p id="faster"></p>
+    <p id="else"></p>
+  </section>
+
+  <section id="track-part">
+    <h3 id="track-title"></h3>
+    <p id="track-say"></p>
+    <div id="track"></div>
+  </section>
+
+  <section id="send">
+    <h3 id="send-title">Send it to somebody</h3>
+    <p id="send-say">They see your number first, then have to beat it. Nothing else is in the address.</p>
+    <div class="row">
+      <input id="address" readonly aria-label="Address with your number">
+      <button id="copy" type="button">Copy</button>
+      <button id="picture" type="button">Picture</button>
+      <button id="again" type="button">Test again</button>
+    </div>
+    <img id="card" alt="" hidden>
+  </section>
+
+  <section id="fine">
+    <h3>What is measured</h3>
+    <p>Extra delay. Your mouse, computer and screen take their own time, usually a few dozen milliseconds, and that is in both versions. The page can't see it. It adds a known delay to one of them.</p>
+    <p>The late light is drawn where your hand was that long ago, read between the reports of your mouse. So it doesn't jump in steps of a frame, and 3 ms is 3 ms on a slow screen too.</p>
+    <p>Your limit is the delay you pick correctly three times out of four. It changes with the hand, the screen, the day and practice. The range is where it lies with 90 % probability.</p>
+    <p>The circle is the best case. It takes light in glass, 200 km in a millisecond, straight there and straight back, with no computer in between. Real cables take detours, so real answers come later. A radio link or a satellite can beat glass, but nothing beats light in vacuum, which would make the circle half again as large.</p>
+    <p>It holds for things that have to ask the far end before they move: a game that runs on somebody else's computer, a remote desktop, a robot. A web page that reacts by itself first can hide the trip.</p>
+    <p>Nothing leaves this page. It loads nothing, sends nothing and stores nothing. <a href="https://github.com/fvtr/hairtrigger">Source, measurements and sources of the numbers</a>.</p>
+  </section>
+</article>
+
+<script src="js/land.js"></script>
+<script src="js/hand.js"></script>
+<script src="js/method.js"></script>
+<script src="js/reach.js"></script>
+<script src="js/globe.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
