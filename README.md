@@ -46,7 +46,7 @@ frame. Each row is the lowest and highest of three runs, with 60, 144 and 1000 m
 | 8 ms | 8.00 | 8.00 | 8.00 | 8.00 |
 | 20 ms | 20.00 | 20.00 | 20.00 | 20.00 |
 | 60 ms | 60.00 | 60.00 | 60.00 | 60.00 |
-| 20 ms, moved through the browser's own mouse input | 19.85 to 19.95 | 19.96 | 19.79 | 19.99 to 20.00 |
+| 20 ms, moved through the browser's own mouse input | 19.85 to 19.95 | 19.96 | 19.79 to 20.01 | 19.99 to 20.00 |
 
 **Does the method find the limit?** 2,000 simulated people per row, limits from 4 to 120 ms, up to 8 % slips. `node test/method.mjs`
 
