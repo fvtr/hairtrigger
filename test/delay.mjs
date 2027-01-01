@@ -68,8 +68,8 @@ for (const name of names.length ? names : ['chromium', 'firefox', 'webkit']) {
     const lags = px.filter((p) => p[0] && p[1] !== null && p[0][1] > 200).map((p) => (p[0][1] - p[1]) / v);
     return { mean: lags.reduce((a, b) => a + b, 0) / lags.length, mid: lags.sort((a, b) => a - b)[lags.length >> 1], n: lags.length, trusted: ev.every((e) => e[2]), rate: 1000 / ((u.at(-1)[0] - u[0][0]) / (u.length - 1)) };
   });
-  // on a starved machine the made-up hand is still exact, but this needs reports as often as a real mouse sends them, 125 a second
-  if (real.n < 20 || real.rate < 100) console.log(`${name}: only ${real.n} frames and ${Math.round(real.rate)} reports a second for the browser's own input, too few to judge it`);
+  // without a window these browsers pass on 60 reports a second. fewer means that the machine was too busy to hand them over in time
+  if (real.n < 20 || real.rate < 57) console.log(`${name}: only ${real.n} frames and ${Math.round(real.rate)} reports a second for the browser's own input, too few to judge it`);
   else judge(name + ' real', 20, real.mid, 1), table.push({ browser: name, 'reports a second': `real, ${Math.round(real.rate)}`, 'asked, ms': 20, 'measured, ms': +real.mean.toFixed(2), 'spread, ms': '', frames: real.n });
   if (!real.trusted) bad.push(name + ' input was not real');
   await b.close();
