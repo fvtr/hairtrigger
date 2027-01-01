@@ -18,6 +18,17 @@ HT.coastRings = () => {
 };
 HT.vec = ([lat, lon]) => { const r = Math.PI / 180, c = Math.cos(lat * r); return [c * Math.cos(lon * r), c * Math.sin(lon * r), Math.sin(lat * r)]; };
 
+// does a coast go round this direction? then it is crossed an odd number of times on the way north, because the pole is sea
+HT.within = (ring, [x, y, z]) => {
+  const h = Math.hypot(x, y); let odd = false;
+  ring.forEach((b, i) => {
+    const a = ring[i ? i - 1 : ring.length - 1], u = a[1] * x - a[0] * y, v = b[1] * x - b[0] * y; if (u < 0 === v < 0) return;
+    const [p, q, n] = a.map((k, j) => k + (b[j] - k) * u / (u - v)), ahead = (p * x + q * y) / h;
+    if (ahead > 0 && n * h > z * ahead) odd = !odd;
+  });
+  return odd;
+};
+
 // radius in pixels: as given, or larger when the circle would be too small to see
 HT.globeSize = (r, km, least = 90) => Math.max(r, Math.min(r * 5, least / Math.sin(Math.min(Math.PI / 2, km / HT.EARTH))));
 
@@ -38,10 +49,19 @@ HT.drawGlobe = (g, w, h, at, km, o = {}) => {
   const limb = ([x, y, z]) => { if (z >= 0) return [x, y]; const l = Math.hypot(x - cx, y - cy) || 1; return [cx + (x - cx) * R / l, cy + (y - cy) * R / l]; };
   const disc = (p) => { p.moveTo(cx + R, cy); p.arc(cx, cy, R, 0, 7); };
 
-  const land = new Path2D();
+  // the coasts. their far side is laid on the rim
+  const land = new Path2D(), behind = [-cp * cl, -cp * sl, -sp], turn = ([x, y]) => Math.atan2(y - cy, x - cx);
   for (const ring of HT.coastRings()) {
     const q = ring.map(see); if (q.every((p) => p[2] < 0)) continue;
-    q.forEach((p, i) => { const [x, y] = limb(p); i ? land.lineTo(x, y) : land.moveTo(x, y); }); land.closePath();
+    q.forEach((p, i) => {
+      const [x, y] = limb(p), last = q[i - 1]; if (!i) { land.moveTo(x, y); return; }
+      // a long step there goes along the rim, not straight through the globe
+      if (p[2] < 0 && last[2] < 0) { const from = turn(last), d = turn(p) - from, way = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(way) > 0.1) land.arc(cx, cy, R, from, from + way, way < 0); }
+      land.lineTo(x, y);
+    });
+    land.closePath();
+    // land exactly behind the globe: its coast runs once round the whole rim, and everything inside that turns land into sea and sea into land. a circle the other way round undoes it
+    if (HT.within(ring, behind)) disc(land);
   }
   const ringAt = (c, a) => {
     const v = HT.vec(c), t = Math.abs(v[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];

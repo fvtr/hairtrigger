@@ -1,4 +1,5 @@
 // the page as one file, opened by double click and inside a sandboxed frame, played by a made-up person, and cheated.
+// and the globe of all time zones, laid over a flat map
 //   node test/page.mjs [chromium firefox webkit]
 import * as pw from 'playwright-core';
 import fs from 'node:fs';
@@ -58,6 +59,28 @@ for (const name of names.length ? names : ['chromium', 'firefox', 'webkit']) {
     },
     async () => {
       const [z, zp] = await open(pathToFileURL(one).href); check(t + 'a clock rounded to 16.7 ms is refused', await z.evaluate(() => { const real = performance.now.bind(performance); performance.now = () => Math.floor(real() / 16.67) * 16.67; document.getElementById('start').click(); return HT.app.screen === 'open' && !document.getElementById('warn').hidden; })); await zp.close();
+    },
+    // the coast as a flat map, the plainest drawing there is. every globe has to show the same land. places close to a coast are left out
+    async () => {
+      const [f, page] = await open(pathToFileURL(one).href), r = await f.evaluate(() => {
+        const paper = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', { willReadFrequently: true }); }, map = paper(720, 360), deg = 180 / Math.PI;
+        map.beginPath(); for (const ring of HT.coastRings()) { ring.forEach(([x, y, z], i) => map[i ? 'lineTo' : 'moveTo'](360 + 2 * deg * Math.atan2(y, x), 180 - 2 * deg * Math.asin(z))); map.closePath(); } map.fill();
+        const flat = map.getImageData(0, 0, 720, 360).data, at = (x, y) => flat[4 * (720 * Math.min(359, Math.max(0, y)) + (x + 720) % 720) + 3] > 127;
+        const known = (lat, lon) => { const x = Math.round(360 + 2 * lon), y = Math.round(180 - 2 * lat), l = at(x, y); for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) if (at(x + i, y + j) !== l) return null; return l; };
+        const w = 240, R = w * 0.45, g = paper(w, w), zones = HT.zones.split(';').map((z) => z.split(' ')[0]), bad = []; let places = 0;
+        for (const zone of zones) {
+          const home = HT.home(zone).at, lo = home[1] / deg, la = Math.max(-1.35, Math.min(1.35, home[0] / deg)); g.clearRect(0, 0, w, w); HT.drawGlobe(g, w, w, home, 1, { fill: 0.45, least: 0 });
+          const d = g.getImageData(0, 0, w, w).data; let wrong = 0;
+          for (let y = 0; y < w; y += 5) for (let x = 0; x < w; x += 5) {
+            const e = (x + 0.5 - w / 2) / R, n = (w / 2 - y - 0.5) / R, q = e * e + n * n; if (q > 0.95 || q < 0.01) continue;
+            const u = Math.sqrt(1 - q), f = u * Math.cos(la) - n * Math.sin(la), want = known(deg * Math.asin(u * Math.sin(la) + n * Math.cos(la)), deg * (lo + Math.atan2(e, f)) % 360); if (want === null) continue;
+            places++; if (d[4 * (w * y + x) + 1] > 65 !== want) wrong++;
+          }
+          if (wrong) bad.push(zone + ' ' + wrong);
+        }
+        return { zones: zones.length, places, bad };
+      });
+      check(t + 'the globe shows land as land, from every time zone', r.zones > 400 && r.places > 1e5 && !r.bad.length, `${r.zones} zones, ${r.places} places${r.bad.length ? `, wrong in ${r.bad.length}: ${r.bad.slice(0, 12).join(', ')}` : ''}`); await page.close();
     },
     ...[['#0', 'Start'], ['#999', 'Start'], ['#<img src=x onerror=alert(1)>', 'Start'], ['#7', 'Beat 7']].map(([hash, want]) => async () => { const [q, qp] = await open(pathToFileURL(one).href + hash); check(t + 'address ' + hash, await text(q, 'start') === want); await qp.close(); }),
   ].map((go) => go()));
